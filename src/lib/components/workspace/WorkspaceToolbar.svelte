@@ -11,6 +11,8 @@
     newNoteTags = $bindable(/** @type {string[]} */ ([])),
     noteTagOptions = /** @type {string[]} */ ([]),
     searchQuery = $bindable(),
+    dateFrom = $bindable(""),
+    dateTo = $bindable(""),
     onSave,
     onCreateLongDoc = () => {},
   } = $props();
@@ -28,7 +30,7 @@
     onSave={onSave}
     onCreateLongDoc={onCreateLongDoc}
   />
-  <WorkspaceQueryBar {strings} {compact} bind:searchQuery />
+  <WorkspaceQueryBar {strings} {compact} bind:searchQuery bind:dateFrom bind:dateTo />
 </div>
 
 <style>

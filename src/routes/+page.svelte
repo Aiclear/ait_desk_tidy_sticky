@@ -548,6 +548,7 @@
   {shortcutSettings}
   {shortcutSettingsSaving}
   onSaveShortcutSettings={saveShortcutSettings}
+  onDataChanged={loadNotes}
 />
 
 <style>
