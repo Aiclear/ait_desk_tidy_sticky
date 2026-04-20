@@ -77,6 +77,7 @@
   } from "$lib/workspace/workspace-tabs.js";
 
   const SORT_MODES = ["custom", "newest", "oldest"];
+  const TAG_SORT_MODES = ["count", "newest", "oldest"];
 
   /** @type {any[]} */
   let notes = $state([]);
@@ -86,6 +87,7 @@
   let initialViewMode = $state("last");
   let searchQuery = $state("");
   let selectedTag = $state("");
+  let tagSortMode = $state("count");
   /** @type {string} */
   let locale = $state("en");
   let newNoteText = $state("");
@@ -202,7 +204,7 @@
     getVisibleWorkspaceNotes({ notes, viewMode, selectedTag, searchQuery }),
   );
 
-  const noteTagEntries = $derived.by(() => getWorkspaceNoteTagEntries(notes, viewMode));
+  const noteTagEntries = $derived.by(() => getWorkspaceNoteTagEntries(notes, viewMode, { sortBy: tagSortMode }));
   const noteTagOptions = $derived(noteTagEntries.map((x) => x.tag));
 
   const taggedNoteCount = $derived.by(() => countTaggedWorkspaceNotes(notes, viewMode));
@@ -731,6 +733,11 @@
     noteTags={noteTagEntries}
     {selectedTag}
     taggedNoteCount={taggedNoteCount}
+    {tagSortMode}
+    tagSortModes={TAG_SORT_MODES}
+    onSetTagSortMode={(/** @type {string} */ mode) => {
+      tagSortMode = mode;
+    }}
     {initialViewMode}
     {stickiesVisible}
     {globalControlDisabled}

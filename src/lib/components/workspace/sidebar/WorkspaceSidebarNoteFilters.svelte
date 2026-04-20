@@ -26,11 +26,14 @@
     noteTags = [],
     selectedTag = "",
     taggedNoteCount = 0,
+    tagSortMode = "count",
+    tagSortModes = [],
     onToggleSectionCollapsed = () => {},
     onSetViewMode = () => {},
     onSetSortMode = () => {},
     onSetSelectedTag = () => {},
     onSetInitialViewMode = () => {},
+    onSetTagSortMode = () => {},
   } = $props();
 
   const PRIMARY_VIEW_MODES = [WORKSPACE_NOTE_VIEW_ACTIVE, WORKSPACE_NOTE_VIEW_TODO, WORKSPACE_NOTE_VIEW_QUADRANT];
@@ -58,6 +61,13 @@
     if (mode === "newest") return strings.sortByNewest;
     if (mode === "oldest") return strings.sortByOldest;
     return strings.sortByCustom;
+  }
+
+  /** @param {string} mode */
+  function tagSortModeLabel(mode) {
+    if (mode === "newest") return strings.sortByNewest;
+    if (mode === "oldest") return strings.sortByOldest;
+    return strings.sortByCount;
   }
 </script>
 
@@ -138,7 +148,20 @@
         </div>
         <div class="view-separator"></div>
         <div class="tag-filter">
-          <div class="initial-view-label">{strings.workspaceTagsFilter}</div>
+          <div class="tag-filter-header">
+            <div class="initial-view-label">{strings.workspaceTagsFilter}</div>
+            {#if noteTags.length > 0}
+              <select
+                class="tag-sort-select"
+                value={tagSortMode}
+                onchange={(event) => onSetTagSortMode(/** @type {HTMLSelectElement} */ (event.currentTarget).value)}
+              >
+                {#each tagSortModes as mode (mode)}
+                  <option value={mode}>{tagSortModeLabel(mode)}</option>
+                {/each}
+              </select>
+            {/if}
+          </div>
           {#if noteTags.length === 0}
             <div class="tag-empty">{strings.workspaceTagsEmpty}</div>
           {:else}
@@ -411,6 +434,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .tag-filter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tag-sort-select {
+    min-width: 60px;
+    border: 1px solid var(--ws-border-soft, #d9e2ef);
+    border-radius: 6px;
+    background: var(--ws-btn-bg, #fbfdff);
+    color: var(--ws-text, #334155);
+    padding: 2px 6px;
+    font-size: 10px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+
+  .tag-sort-select:hover {
+    border-color: var(--ws-border-hover, #c6d5e8);
   }
 
   @container (max-width: 230px) {
