@@ -355,11 +355,12 @@ pub fn export_notes_to_downloads() -> Result<ExportResult, String> {
     let notes_count = notes.len();
     let json_data = serde_json::to_string_pretty(&notes).map_err(|e| e.to_string())?;
 
-    let base_dirs = directories::BaseDirs::new()
-        .ok_or_else(|| "Failed to get base directories".to_string())?;
-    
-    let downloads_dir = base_dirs.download_dir()
-        .unwrap_or_else(|| base_dirs.home_dir());
+    let downloads_dir = directories::UserDirs::new()
+        .and_then(|dirs| dirs.download_dir().map(|p| p.to_path_buf()))
+        .or_else(|| {
+            directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf())
+        })
+        .ok_or_else(|| "Failed to get downloads directory".to_string())?;
     
     let timestamp = chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S");
     let file_name = format!("desk-tidy-sticky-backup_{}.json", timestamp);
