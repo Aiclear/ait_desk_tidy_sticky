@@ -55,11 +55,38 @@ export function formatWorkspaceNoteDate(isoStr) {
 }
 
 /**
+ * @param {string} isoDateStr - ISO 8601 date string (e.g., "2026-04-20T12:34:56.789Z")
+ * @returns {string} Date in YYYY-MM-DD format
+ */
+function extractDateFromIso(isoDateStr) {
+  if (!isoDateStr) return "";
+  return isoDateStr.slice(0, 10);
+}
+
+/**
+ * @param {string} noteDate - ISO date from note
+ * @param {string} filterFrom - YYYY-MM-DD format (inclusive)
+ * @param {string} filterTo - YYYY-MM-DD format (inclusive)
+ * @returns {boolean}
+ */
+function isDateInRange(noteDate, filterFrom, filterTo) {
+  const dateStr = extractDateFromIso(noteDate);
+  if (!dateStr) return false;
+
+  if (filterFrom && dateStr < filterFrom) return false;
+  if (filterTo && dateStr > filterTo) return false;
+
+  return true;
+}
+
+/**
  * @param {{
  *   notes: any[];
  *   viewMode: string;
  *   selectedTag: string;
  *   searchQuery: string;
+ *   dateFrom?: string;
+ *   dateTo?: string;
  * }} input
  */
 export function getVisibleWorkspaceNotes(input) {
@@ -67,6 +94,16 @@ export function getVisibleWorkspaceNotes(input) {
 
   if (input.selectedTag) {
     base = base.filter((note) => workspaceNoteHasTag(note, input.selectedTag));
+  }
+
+  if (input.dateFrom || input.dateTo) {
+    const from = input.dateFrom || "";
+    const to = input.dateTo || "";
+    base = base.filter((note) => {
+      const createdAt = note.createdAt || note.created_at;
+      const updatedAt = note.updatedAt || note.updated_at;
+      return isDateInRange(createdAt, from, to) || isDateInRange(updatedAt, from, to);
+    });
   }
 
   const query = String(input.searchQuery || "").trim();
@@ -84,14 +121,17 @@ export function getVisibleWorkspaceNotes(input) {
 /**
  * @param {any[]} notes
  * @param {string} viewMode
+ * @param {{ sortBy?: 'count' | 'newest' | 'oldest' } | undefined} [options]
  */
-export function getWorkspaceNoteTagEntries(notes, viewMode) {
+export function getWorkspaceNoteTagEntries(notes, viewMode, options) {
   const scoped = notesByWorkspaceView(notes, viewMode);
-  /** @type {Map<string, { tag: string; count: number }>} */
+  const sortBy = options?.sortBy || 'count';
+  /** @type {Map<string, { tag: string; count: number; earliestCreatedAt: string }>} */
   const buckets = new Map();
   for (const note of scoped) {
     if (!Array.isArray(note?.tags)) continue;
     const seenInNote = new Set();
+    const createdAt = note.createdAt || '';
     for (const rawTag of note.tags) {
       const text = normalizeTagText(rawTag);
       const key = normalizeWorkspaceNoteTag(text);
@@ -100,14 +140,38 @@ export function getWorkspaceNoteTagEntries(notes, viewMode) {
       const prev = buckets.get(key);
       if (prev) {
         prev.count += 1;
+        if (createdAt && createdAt < prev.earliestCreatedAt) {
+          prev.earliestCreatedAt = createdAt;
+        }
       } else {
-        buckets.set(key, { tag: text, count: 1 });
+        buckets.set(key, { tag: text, count: 1, earliestCreatedAt: createdAt });
       }
     }
   }
-  return [...buckets.values()]
-    .sort((left, right) => (right.count !== left.count ? right.count - left.count : left.tag.localeCompare(right.tag)))
-    .slice(0, 24);
+  let sorted = [...buckets.values()];
+  if (sortBy === 'newest') {
+    sorted.sort((left, right) => {
+      if (right.earliestCreatedAt !== left.earliestCreatedAt) {
+        return right.earliestCreatedAt.localeCompare(left.earliestCreatedAt);
+      }
+      return right.count - left.count;
+    });
+  } else if (sortBy === 'oldest') {
+    sorted.sort((left, right) => {
+      if (left.earliestCreatedAt !== right.earliestCreatedAt) {
+        return left.earliestCreatedAt.localeCompare(right.earliestCreatedAt);
+      }
+      return right.count - left.count;
+    });
+  } else {
+    sorted.sort((left, right) => {
+      if (right.count !== left.count) {
+        return right.count - left.count;
+      }
+      return left.tag.localeCompare(right.tag);
+    });
+  }
+  return sorted.slice(0, 24);
 }
 
 /**

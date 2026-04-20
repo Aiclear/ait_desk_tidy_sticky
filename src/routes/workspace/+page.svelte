@@ -77,6 +77,7 @@
   } from "$lib/workspace/workspace-tabs.js";
 
   const SORT_MODES = ["custom", "newest", "oldest"];
+  const TAG_SORT_MODES = ["count", "newest", "oldest"];
 
   /** @type {any[]} */
   let notes = $state([]);
@@ -86,6 +87,9 @@
   let initialViewMode = $state("last");
   let searchQuery = $state("");
   let selectedTag = $state("");
+  let tagSortMode = $state("count");
+  let dateFrom = $state("");
+  let dateTo = $state("");
   /** @type {string} */
   let locale = $state("en");
   let newNoteText = $state("");
@@ -199,10 +203,10 @@
   );
 
   const visibleNotes = $derived.by(() =>
-    getVisibleWorkspaceNotes({ notes, viewMode, selectedTag, searchQuery }),
+    getVisibleWorkspaceNotes({ notes, viewMode, selectedTag, searchQuery, dateFrom, dateTo }),
   );
 
-  const noteTagEntries = $derived.by(() => getWorkspaceNoteTagEntries(notes, viewMode));
+  const noteTagEntries = $derived.by(() => getWorkspaceNoteTagEntries(notes, viewMode, { sortBy: tagSortMode }));
   const noteTagOptions = $derived(noteTagEntries.map((x) => x.tag));
 
   const taggedNoteCount = $derived.by(() => countTaggedWorkspaceNotes(notes, viewMode));
@@ -731,6 +735,11 @@
     noteTags={noteTagEntries}
     {selectedTag}
     taggedNoteCount={taggedNoteCount}
+    {tagSortMode}
+    tagSortModes={TAG_SORT_MODES}
+    onSetTagSortMode={(/** @type {string} */ mode) => {
+      tagSortMode = mode;
+    }}
     {initialViewMode}
     {stickiesVisible}
     {globalControlDisabled}
@@ -770,6 +779,8 @@
         bind:newNoteTags
         {noteTagOptions}
         bind:searchQuery
+        bind:dateFrom
+        bind:dateTo
         onSave={() => saveNote(false)}
         onCreateLongDoc={createLongDocument}
       />

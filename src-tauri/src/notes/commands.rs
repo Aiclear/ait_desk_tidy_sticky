@@ -306,3 +306,36 @@ pub fn reorder_notes(
     emit_notes_changed(&app);
     Ok(())
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportPreviewResult {
+    pub total_count: usize,
+    pub new_count: usize,
+    pub existing_count: usize,
+    pub sample_tags: Vec<String>,
+}
+
+pub use notes_service::ExportResult;
+
+#[tauri::command]
+pub fn export_notes() -> Result<String, String> {
+    notes_service::export_notes()
+}
+
+#[tauri::command]
+pub fn export_notes_to_downloads() -> Result<ExportResult, String> {
+    notes_service::export_notes_to_downloads()
+}
+
+#[tauri::command]
+pub fn preview_import_notes(json_data: String) -> Result<ImportPreviewResult, String> {
+    notes_service::preview_import_notes(&json_data)
+}
+
+#[tauri::command]
+pub fn import_notes(app: tauri::AppHandle, json_data: String, replace_existing: bool) -> Result<usize, String> {
+    let count = notes_service::import_notes(&json_data, replace_existing)?;
+    emit_notes_changed(&app);
+    Ok(count)
+}

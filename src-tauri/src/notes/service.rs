@@ -334,3 +334,98 @@ pub fn reorder_notes(reordered: Vec<(String, i32)>, is_archived_view: bool) -> R
     save_notes_to_file(&context.current_notes)?;
     Ok(())
 }
+
+use crate::notes::commands::ImportPreviewResult;
+
+pub fn export_notes() -> Result<String, String> {
+    let notes = load_notes_from_file()?;
+    serde_json::to_string_pretty(&notes).map_err(|e| e.to_string())
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub file_path: String,
+    pub file_name: String,
+    pub notes_count: usize,
+}
+
+pub fn export_notes_to_downloads() -> Result<ExportResult, String> {
+    let notes = load_notes_from_file()?;
+    let notes_count = notes.len();
+    let json_data = serde_json::to_string_pretty(&notes).map_err(|e| e.to_string())?;
+
+    let downloads_dir = directories::UserDirs::new()
+        .and_then(|dirs| dirs.download_dir().map(|p| p.to_path_buf()))
+        .or_else(|| {
+            directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf())
+        })
+        .ok_or_else(|| "Failed to get downloads directory".to_string())?;
+    
+    let timestamp = chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S");
+    let file_name = format!("desk-tidy-sticky-backup_{}.json", timestamp);
+    let file_path = downloads_dir.join(&file_name);
+
+    std::fs::write(&file_path, json_data)
+        .map_err(|e| format!("Failed to write file: {}", e))?;
+
+    let file_path_str = file_path.to_string_lossy().to_string();
+
+    if let Err(e) = open::that(&downloads_dir) {
+        eprintln!("[export] Failed to open downloads folder: {}", e);
+    }
+
+    Ok(ExportResult {
+        file_path: file_path_str,
+        file_name,
+        notes_count,
+    })
+}
+
+pub fn preview_import_notes(json_data: &str) -> Result<ImportPreviewResult, String> {
+    let imported_notes: Vec<Note> =
+        serde_json::from_str(json_data).map_err(|e| format!("Invalid JSON format: {}", e))?;
+
+    let current_context = notes_repository::load_notes_context()?;
+    let current_ids: std::collections::HashSet<&str> =
+        current_context.current_notes.iter().map(|n| n.id.as_str()).collect();
+
+    let new_count = imported_notes.iter().filter(|n| !current_ids.contains(n.id.as_str())).count();
+    let existing_count = imported_notes.len().saturating_sub(new_count);
+
+    let mut unique_tags = std::collections::HashSet::new();
+    for note in &imported_notes {
+        for tag in &note.tags {
+            unique_tags.insert(tag.clone());
+        }
+    }
+    let sample_tags: Vec<String> = unique_tags.into_iter().take(10).collect();
+
+    Ok(ImportPreviewResult {
+        total_count: imported_notes.len(),
+        new_count,
+        existing_count,
+        sample_tags,
+    })
+}
+
+pub fn import_notes(json_data: &str, replace_existing: bool) -> Result<usize, String> {
+    let imported_notes: Vec<Note> =
+        serde_json::from_str(json_data).map_err(|e| format!("Invalid JSON format: {}", e))?;
+
+    let mut context = notes_repository::load_notes_context()?;
+    let imported_count = imported_notes.len();
+
+    if replace_existing {
+        context.current_notes = imported_notes;
+    } else {
+        for note in imported_notes {
+            upsert_current_note(&mut context, note);
+        }
+        let (deduped, _) = flutter_legacy::dedupe_notes(context.current_notes.clone());
+        context.current_notes = deduped;
+    }
+
+    save_notes_to_file(&context.current_notes)?;
+    Ok(imported_count)
+}
