@@ -38,17 +38,21 @@
       const jsonData = await invoke("export_notes");
       const blob = new Blob([jsonData], { type: "application/json" });
       const url = URL.createObjectURL(blob);
+      const timestamp = new Date().toISOString().slice(0, 10);
+      const fileName = `${strings.exportFileName || "desk-tidy-sticky-backup"}-${timestamp}.json`;
+
       const a = document.createElement("a");
       a.href = url;
-      const timestamp = new Date().toISOString().slice(0, 10);
-      a.download = `${strings.exportFileName || "desk-tidy-sticky-backup"}-${timestamp}.json`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+
+      alert(strings.dataExportSuccess || "Data exported successfully");
     } catch (error) {
       console.error("export failed", error);
-      alert(strings.dataExportSuccess || "Export failed");
+      alert(strings.dataExportFailed || "Export failed: " + (error?.message || String(error)));
     }
   }
 

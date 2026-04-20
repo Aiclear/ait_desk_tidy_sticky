@@ -88,6 +88,8 @@
   let searchQuery = $state("");
   let selectedTag = $state("");
   let tagSortMode = $state("count");
+  let dateFrom = $state("");
+  let dateTo = $state("");
   /** @type {string} */
   let locale = $state("en");
   let newNoteText = $state("");
@@ -201,7 +203,7 @@
   );
 
   const visibleNotes = $derived.by(() =>
-    getVisibleWorkspaceNotes({ notes, viewMode, selectedTag, searchQuery }),
+    getVisibleWorkspaceNotes({ notes, viewMode, selectedTag, searchQuery, dateFrom, dateTo }),
   );
 
   const noteTagEntries = $derived.by(() => getWorkspaceNoteTagEntries(notes, viewMode, { sortBy: tagSortMode }));
@@ -777,6 +779,8 @@
         bind:newNoteTags
         {noteTagOptions}
         bind:searchQuery
+        bind:dateFrom
+        bind:dateTo
         onSave={() => saveNote(false)}
         onCreateLongDoc={createLongDocument}
       />

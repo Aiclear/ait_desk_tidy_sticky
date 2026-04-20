@@ -55,11 +55,38 @@ export function formatWorkspaceNoteDate(isoStr) {
 }
 
 /**
+ * @param {string} isoDateStr - ISO 8601 date string (e.g., "2026-04-20T12:34:56.789Z")
+ * @returns {string} Date in YYYY-MM-DD format
+ */
+function extractDateFromIso(isoDateStr) {
+  if (!isoDateStr) return "";
+  return isoDateStr.slice(0, 10);
+}
+
+/**
+ * @param {string} noteDate - ISO date from note
+ * @param {string} filterFrom - YYYY-MM-DD format (inclusive)
+ * @param {string} filterTo - YYYY-MM-DD format (inclusive)
+ * @returns {boolean}
+ */
+function isDateInRange(noteDate, filterFrom, filterTo) {
+  const dateStr = extractDateFromIso(noteDate);
+  if (!dateStr) return false;
+
+  if (filterFrom && dateStr < filterFrom) return false;
+  if (filterTo && dateStr > filterTo) return false;
+
+  return true;
+}
+
+/**
  * @param {{
  *   notes: any[];
  *   viewMode: string;
  *   selectedTag: string;
  *   searchQuery: string;
+ *   dateFrom?: string;
+ *   dateTo?: string;
  * }} input
  */
 export function getVisibleWorkspaceNotes(input) {
@@ -67,6 +94,16 @@ export function getVisibleWorkspaceNotes(input) {
 
   if (input.selectedTag) {
     base = base.filter((note) => workspaceNoteHasTag(note, input.selectedTag));
+  }
+
+  if (input.dateFrom || input.dateTo) {
+    const from = input.dateFrom || "";
+    const to = input.dateTo || "";
+    base = base.filter((note) => {
+      const createdAt = note.createdAt || note.created_at;
+      const updatedAt = note.updatedAt || note.updated_at;
+      return isDateInRange(createdAt, from, to) || isDateInRange(updatedAt, from, to);
+    });
   }
 
   const query = String(input.searchQuery || "").trim();
