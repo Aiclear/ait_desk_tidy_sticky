@@ -342,6 +342,45 @@ pub fn export_notes() -> Result<String, String> {
     serde_json::to_string_pretty(&notes).map_err(|e| e.to_string())
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub file_path: String,
+    pub file_name: String,
+    pub notes_count: usize,
+}
+
+pub fn export_notes_to_downloads() -> Result<ExportResult, String> {
+    let notes = load_notes_from_file()?;
+    let notes_count = notes.len();
+    let json_data = serde_json::to_string_pretty(&notes).map_err(|e| e.to_string())?;
+
+    let base_dirs = directories::BaseDirs::new()
+        .ok_or_else(|| "Failed to get base directories".to_string())?;
+    
+    let downloads_dir = base_dirs.download_dir()
+        .unwrap_or_else(|| base_dirs.home_dir());
+    
+    let timestamp = chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S");
+    let file_name = format!("desk-tidy-sticky-backup_{}.json", timestamp);
+    let file_path = downloads_dir.join(&file_name);
+
+    std::fs::write(&file_path, json_data)
+        .map_err(|e| format!("Failed to write file: {}", e))?;
+
+    let file_path_str = file_path.to_string_lossy().to_string();
+
+    if let Err(e) = open::that(&downloads_dir) {
+        eprintln!("[export] Failed to open downloads folder: {}", e);
+    }
+
+    Ok(ExportResult {
+        file_path: file_path_str,
+        file_name,
+        notes_count,
+    })
+}
+
 pub fn preview_import_notes(json_data: &str) -> Result<ImportPreviewResult, String> {
     let imported_notes: Vec<Note> =
         serde_json::from_str(json_data).map_err(|e| format!("Invalid JSON format: {}", e))?;

@@ -316,9 +316,22 @@ pub struct ImportPreviewResult {
     pub sample_tags: Vec<String>,
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub file_path: String,
+    pub file_name: String,
+    pub notes_count: usize,
+}
+
 #[tauri::command]
 pub fn export_notes() -> Result<String, String> {
     notes_service::export_notes()
+}
+
+#[tauri::command]
+pub fn export_notes_to_downloads() -> Result<ExportResult, String> {
+    notes_service::export_notes_to_downloads()
 }
 
 #[tauri::command]

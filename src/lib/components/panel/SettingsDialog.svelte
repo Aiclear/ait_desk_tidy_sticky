@@ -35,24 +35,20 @@
 
   async function handleExport() {
     try {
-      const jsonData = await invoke("export_notes");
-      const blob = new Blob([jsonData], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const timestamp = new Date().toISOString().slice(0, 10);
-      const fileName = `${strings.exportFileName || "desk-tidy-sticky-backup"}-${timestamp}.json`;
+      const result = await invoke("export_notes_to_downloads");
+      const { filePath, fileName, notesCount } = /** @type {any} */ (result);
+      
+      const message = strings.dataExportSuccessMessage
+        ? strings.dataExportSuccessMessage
+          .replace("{count}", String(notesCount))
+          .replace("{fileName}", fileName)
+        : `Successfully exported ${notesCount} notes to "${fileName}"\nFile saved to downloads folder (folder has been opened.`;
 
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      alert(strings.dataExportSuccess || "Data exported successfully");
+      alert(message);
     } catch (error) {
       console.error("export failed", error);
-      alert(strings.dataExportFailed || "Export failed: " + (error?.message || String(error)));
+      const errorMsg = error?.message || String(error);
+      alert((strings.dataExportFailed || "Export failed") + ":\n" + errorMsg);
     }
   }
 

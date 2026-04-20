@@ -24,12 +24,12 @@ use desktop::{
     update_shortcut_settings, update_tray_texts,
 };
 use notes::{
-    add_note, clear_note_priority, delete_note, empty_trash, export_notes, import_notes,
-    load_notes, permanently_delete_note, persist_note_window_size, preview_import_notes,
+    add_note, clear_note_priority, delete_note, empty_trash, export_notes, export_notes_to_downloads,
+    import_notes, load_notes, permanently_delete_note, persist_note_window_size, preview_import_notes,
     reorder_notes, restore_note, save_clipboard_image, toggle_archive, toggle_done, toggle_pin,
-    update_note, update_note_color, update_note_frost, update_note_opacity,
-    update_note_position, update_note_priority, update_note_size, update_note_tags,
-    update_note_text, update_note_text_color,
+    update_note, update_note_color, update_note_frost, update_note_opacity, update_note_position,
+    update_note_priority, update_note_size, update_note_tags, update_note_text,
+    update_note_text_color,
 };
 #[cfg(target_os = "windows")]
 use platform::window_hwnd_isize;
@@ -124,6 +124,7 @@ pub fn run() {
             empty_trash,
             reorder_notes,
             export_notes,
+            export_notes_to_downloads,
             preview_import_notes,
             import_notes,
             get_preferences,
