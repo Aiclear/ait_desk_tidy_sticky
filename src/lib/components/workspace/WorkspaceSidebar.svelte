@@ -46,9 +46,12 @@
     noteTags = [],
     selectedTag = "",
     taggedNoteCount = 0,
+    tagSortMode = "count",
+    tagSortModes = [],
     onDeadlineAction = () => {},
     onToggleStickiesVisibility,
     onToggleGlobalControl,
+    onSetTagSortMode = () => {},
   } = $props();
 
   const mainTabs = $derived(getWorkspaceMainTabDefs(strings));
@@ -268,11 +271,14 @@
         {noteTags}
         {selectedTag}
         {taggedNoteCount}
+        {tagSortMode}
+        {tagSortModes}
         onToggleSectionCollapsed={() => (noteFiltersCollapsed = !noteFiltersCollapsed)}
         {onSetViewMode}
         {onSetSortMode}
         {onSetSelectedTag}
         {onSetInitialViewMode}
+        {onSetTagSortMode}
       />
     {:else}
       <WorkspaceSidebarDeadlines
